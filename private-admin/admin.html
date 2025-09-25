@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Diasnatch - Admin Panel</title>
+<style>
+  body { font-family: "Poppins", sans-serif; margin: 0; background: #f5f6fa; color: #222; }
+  header { background: #5865f2; padding: 15px 20px; color: #fff; font-size: 20px; font-weight: bold; }
+  .container { padding: 20px; }
+  h2 { margin-top: 30px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+  th, td { padding: 10px; text-align: center; border-bottom: 1px solid #eee; }
+  th { background: #5865f2; color: #fff; }
+  tr:hover { background: #f1f1f1; }
+  .btn { padding: 6px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; margin: 2px; }
+  .btn.edit { background: #4CAF50; color: #fff; }
+  .btn.delete { background: #f44336; color: #fff; }
+  .btn.reset { background: #FF9800; color: #fff; }
+  .btn.resetAccount { background: #2196F3; color: #fff; }
+  .btn.approve { background: #2ecc71; color: #fff; }
+  .btn.deny { background: #e74c3c; color: #fff; }
+  #loginGate { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+  #loginGate input { margin: 5px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; width: 250px; }
+  #adminPanel { display: none; }
+</style>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+import { 
+  getAuth, signInWithEmailAndPassword, sendEmailVerification 
+} from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+import { 
+  getFirestore, collection, getDocs, doc, updateDoc, setDoc, deleteDoc 
+} from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-functions.js";
+
+// ✅ Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyDKyHtNB4g30q1LQ5jGjuAIjTNd-g2ZJ4M",
+  authDomain: "mlbbfreedia-f985e.firebaseapp.com",
+  projectId: "mlbbfreedia-f985e",
+  storageBucket: "mlbbfreedia-f985e.appspot.com",
+  messagingSenderId: "160135284141",
+  appId: "1:160135284141:web:a1d53f58e2b7f44b4b4d24",
+  measurementId: "G-M1SGJ6QWCD"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const functions = getFunctions(app);
+
+const usersTable = document.getElementById("usersTable");
+const requestsTable = document.getElementById("requestsTable");
+const adminPanel = document.getElementById("adminPanel");
+const loginGate = document.getElementById("loginGate");
+
+// 🔒 Secure values
+const ADMIN_EMAIL = "hellb5520@gmail.com";   // Only your Gmail
+const ADMIN_PASS = "devdev04";              // First gate login password
+const ACTION_PASS = "devtheadmin";          // For sensitive changes
+
+// First login gate (email + pass)
+window.checkAdminLogin = async () => {
+  const email = document.getElementById("adminUser").value.trim();
+  const pass = document.getElementById("adminPass").value.trim();
+
+  if (email !== ADMIN_EMAIL) return alert("❌ Wrong email");
+  if (pass !== ADMIN_PASS) return alert("❌ Wrong password");
+
+  try {
+    const userCred = await signInWithEmailAndPassword(auth, email, pass);
+    const user = userCred.user;
+
+    // Send verification if not verified
+    if (!user.emailVerified) {
+      await sendEmailVerification(user);
+      return alert("📧 Verification email sent! Please check your Gmail and click the link, then refresh this page.");
+    }
+
+    // If verified → unlock panel
+    loginGate.style.display = "none";
+    adminPanel.style.display = "block";
+    loadUsers();
+    loadRequests();
+  } catch (err) {
+    alert("Login error: " + err.message);
+  }
+};
+
+// Extra password for sensitive actions
+async function requirePassword() {
+  const input = prompt("Enter admin action password:");
+  return input === ACTION_PASS;
+}
+
+// Load users
+async function loadUsers() {
+  const usersCol = collection(db, "users");
+  const usersSnapshot = await getDocs(usersCol);
+  usersTable.innerHTML = "";
+
+  usersSnapshot.forEach(docSnap => {
+    const data = docSnap.data();
+    const uid = docSnap.id;
+    const lastLogin = data.lastLogin ? new Date(data.lastLogin.seconds * 1000).toLocaleString() : "Never";
+    const points = data.points || 0;
+
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${data.email}</td>
+      <td>${data.username || ""}</td>
+      <td>${points}</td>
+      <td>${data.telegram || ""}</td>
+      <td>${data.mlbbId || ""}</td>
+      <td>${data.mlbbUser || ""}</td>
+      <td>${lastLogin}</td>
+      <td>${data.isOnline ? "🟢 Online" : "⚪ Offline"}</td>
+      <td>
+        <button class="btn edit" onclick="editField('${uid}', 'username', '${escapeHtml(data.username||"")}')">Edit Username</button>
+        <button class="btn edit" onclick="editField('${uid}', 'telegram', '${escapeHtml(data.telegram||"")}')">Edit Telegram</button>
+        <button class="btn edit" onclick="editField('${uid}', 'mlbbId', '${escapeHtml(data.mlbbId||"")}')">Edit MLBB ID</button>
+        <button class="btn edit" onclick="editField('${uid}', 'mlbbUser', '${escapeHtml(data.mlbbUser||"")}')">Edit MLBB Username</button>
+        <button class="btn edit" onclick="editPoints('${uid}', ${points})">Edit Points</button>
+        <button class="btn reset" onclick="resetPassword('${data.email}')">Reset Password</button>
+        <button class="btn resetAccount" onclick="resetAccount('${uid}', '${data.email}')">Reset Account</button>
+        <button class="btn delete" onclick="deleteUser('${uid}', '${data.email}')">Delete</button>
+      </td>
+    `;
+    usersTable.appendChild(row);
+  });
+}
+
+// Load requests
+async function loadRequests() {
+  const usersCol = collection(db, "users");
+  const usersSnapshot = await getDocs(usersCol);
+  requestsTable.innerHTML = "";
+
+  usersSnapshot.forEach(docSnap => {
+    const data = docSnap.data();
+    const uid = docSnap.id;
+    if (data.requestStatus === "pending") {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${data.email}</td>
+        <td>${data.username || ""}</td>
+        <td>${data.points || 0}</td>
+        <td>${data.telegram || ""}</td>
+        <td>${data.mlbbId || ""}</td>
+        <td>${data.mlbbUser || ""}</td>
+        <td>
+          <button class="btn approve" onclick="approveRequest('${uid}')">Approve</button>
+          <button class="btn deny" onclick="denyRequest('${uid}')">Deny</button>
+        </td>
+      `;
+      requestsTable.appendChild(row);
+    }
+  });
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/'/g, "\\'").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Approve/Deny requests
+window.approveRequest = async (uid) => {
+  if (!(await requirePassword())) return;
+  await updateDoc(doc(db, "users", uid), { points: 0, requestStatus: "approved" });
+  alert("✅ Request approved!");
+  loadRequests(); loadUsers();
+};
+
+window.denyRequest = async (uid) => {
+  if (!(await requirePassword())) return;
+  await updateDoc(doc(db, "users", uid), { requestStatus: "denied" });
+  alert("❌ Request denied!");
+  loadRequests(); loadUsers();
+};
+
+// Edit fields
+window.editField = async (uid, field, current) => {
+  if (!(await requirePassword())) return;
+  const value = prompt(`Current ${field}: ${current}\nEnter new ${field}:`);
+  if (value === null) return;
+  await updateDoc(doc(db, "users", uid), { [field]: value.trim() });
+  alert(`${field} updated!`);
+  loadUsers();
+};
+
+// Edit points
+window.editPoints = async (uid, currentPoints) => {
+  if (!(await requirePassword())) return;
+  const input = prompt(`Current points: ${currentPoints}\nEnter new points:`);
+  if (input === null) return;
+  const newPoints = parseInt(input, 10);
+  if (isNaN(newPoints)) return alert("Invalid number.");
+  await updateDoc(doc(db, "users", uid), { points: newPoints });
+  alert("Points updated!");
+  loadUsers();
+};
+
+// Reset password
+window.resetPassword = async (email) => {
+  if (!(await requirePassword())) return;
+  await sendPasswordResetEmail(auth, email);
+  alert("Password reset email sent!");
+};
+
+// Reset account
+window.resetAccount = async (uid, email) => {
+  if (!(await requirePassword())) return;
+  if (!confirm(`Reset account for ${email}?`)) return;
+  await deleteDoc(doc(db, "users", uid));
+  await setDoc(doc(db, "users", uid), {
+    email, username: "", points: 0, telegram: "",
+    mlbbId: "", mlbbUser: "", isOnline: false, createdAt: new Date()
+  });
+  alert("Account reset!");
+  loadUsers();
+};
+
+// Delete user
+window.deleteUser = async (uid, email) => {
+  if (!(await requirePassword())) return;
+  if (!confirm(`Delete ${email}?`)) return;
+  const adminDeleteUser = httpsCallable(functions, "adminDeleteUser");
+  await adminDeleteUser({ uid });
+  alert("Deleted!");
+  loadUsers();
+};
+</script>
+</head>
+<body>
+<header>Diasnatch - Admin Panel</header>
+
+<div id="loginGate">
+  <h2>Admin Login</h2>
+  <input id="adminUser" placeholder="Admin Email" autocomplete="off" />
+  <input id="adminPass" type="password" placeholder="Password" autocomplete="new-password" />
+  <button onclick="checkAdminLogin()">Login</button>
+</div>
+
+<div id="adminPanel">
+  <div class="container">
+    <h2>Diamond Requests</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Username</th>
+          <th>Points</th>
+          <th>Telegram</th>
+          <th>MLBB ID</th>
+          <th>MLBB Username</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="requestsTable"></tbody>
+    </table>
+
+    <h2>Users</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Username</th>
+          <th>Points</th>
+          <th>Telegram</th>
+          <th>MLBB ID</th>
+          <th>MLBB Username</th>
+          <th>Last Login</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="usersTable"></tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

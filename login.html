@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Diasnatch - Login & Signup</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: linear-gradient(to right, #667eea, #764ba2); display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+    header { text-align: center; color: #fff; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: 0.5px; }
+    header p { margin: 6px 0 0; font-size: 14px; opacity: 0.95; }
+    .container { width: 100%; max-width: 360px; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.25); }
+    h2 { text-align: center; margin: 0 0 12px; color: #333; }
+    input[type="text"], input[type="email"], input[type="password"] { width: 100%; padding: 10px 12px; margin: 8px 0; border: 1px solid #d9d9d9; border-radius: 10px; font-size: 14px; }
+    button { width: 100%; padding: 11px 12px; margin-top: 10px; border: none; border-radius: 10px; background: #667eea; color: #fff; font-size: 16px; cursor: pointer; }
+    button:hover { background: #5a67d8; }
+    .terms { font-size: 12px; margin-top: 10px; color: #444; }
+    .terms a { color: #667eea; text-decoration: underline; cursor: pointer; }
+    .switch { text-align: center; margin-top: 14px; font-size: 14px; }
+    .switch a { color: #667eea; cursor: pointer; }
+    .row { display: flex; gap: 8px; }
+    .row .half { flex: 1; }
+    .note { font-size: 12px; color: #666; margin-top: 6px; }
+    .banner { margin-top: 16px; text-align: center; }
+  </style>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKyHtNB4g30q1LQ5jGjuAIjTNd-g2ZJ4M",
+      authDomain: "mlbbfreedia-f985e.firebaseapp.com",
+      projectId: "mlbbfreedia-f985e",
+      storageBucket: "mlbbfreedia-f985e.appspot.com",
+      messagingSenderId: "160135284141",
+      appId: "1:160135284141:web:a1d53f58e2b7f44b4b4d24",
+      measurementId: "G-M1SGJ6QWCD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const signupContainer = document.getElementById("signupContainer");
+    const loginContainer  = document.getElementById("loginContainer");
+
+    window.showLogin = () => { signupContainer.style.display = "none"; loginContainer.style.display = "block"; }
+    window.showSignup = () => { loginContainer.style.display = "none"; signupContainer.style.display = "block"; }
+
+    window.termsText = `Diasnatch Terms & Conditions
+1) Provide a valid email and verify it before using the platform.
+2) No fake accounts, bots, or impersonation.
+3) Complete tasks honestly; cheating = ban.
+4) Rewards depend on stock & fair use.
+5) By continuing, you agree.`;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const signupForm = document.getElementById("signupForm");
+      const loginForm  = document.getElementById("loginForm");
+
+      signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const username = document.getElementById("signupUsername").value.trim();
+        const email    = document.getElementById("signupEmail").value.trim();
+        const password = document.getElementById("signupPassword").value;
+        const termsOk  = document.getElementById("terms").checked;
+
+        if (!termsOk) return alert("You must accept Terms.");
+        if (username.length < 3) return alert("Username must be at least 3 chars.");
+
+        try {
+          const userCred = await createUserWithEmailAndPassword(auth, email, password);
+
+          await setDoc(doc(db, "users", userCred.user.uid), {
+            email,
+            username,
+            points: 0,
+            createdAt: serverTimestamp(),
+            lastLogin: serverTimestamp(),
+            lastTaskDone: {}
+          });
+
+          await sendEmailVerification(userCred.user);
+
+          alert("Signup success! Please check your email to verify your account before logging in.");
+          await signOut(auth);
+          showLogin();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        try {
+          const userCred = await signInWithEmailAndPassword(auth, email, password);
+
+          if (!userCred.user.emailVerified) {
+            alert("Email not verified. Please verify your email before logging in.");
+            await signOut(auth);
+            return;
+          }
+
+          const userRef = doc(db, "users", userCred.user.uid);
+          const snap = await getDoc(userRef);
+
+          if (!snap.exists()) {
+            await setDoc(userRef, {
+              email: userCred.user.email,
+              username: userCred.user.email.split("@")[0],
+              points: 0,
+              createdAt: serverTimestamp(),
+              lastLogin: serverTimestamp(),
+              lastTaskDone: {}
+            });
+          } else {
+            await updateDoc(userRef, { lastLogin: serverTimestamp() });
+          }
+
+          window.location.href = "dashboard.html";
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Diasnatch</h1>
+    <p>Earn free MLBB diamonds 💎</p>
+  </header>
+
+  <div class="container" id="signupContainer">
+    <h2>Sign Up</h2>
+    <form id="signupForm">
+      <input type="text" id="signupUsername" placeholder="Enter Username" required />
+      <div class="row">
+        <input type="email" class="half" id="signupEmail" placeholder="Enter Email" required />
+        <input type="password" class="half" id="signupPassword" placeholder="Enter Password" required />
+      </div>
+      <div class="terms">
+        <input type="checkbox" id="terms" required />
+        <label for="terms">I agree to <a href="#" onclick="alert(termsText)">Terms & Conditions</a></label>
+      </div>
+      <button type="submit">Create Account</button>
+    </form>
+    <div class="switch">Already have an account? <a onclick="showLogin()">Login</a></div>
+  </div>
+
+  <div class="container" id="loginContainer" style="display:none;">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Enter Email" required />
+      <input type="password" id="loginPassword" placeholder="Enter Password" required />
+      <button type="submit">Login</button>
+    </form>
+    <div class="switch">Don’t have an account? <a onclick="showSignup()">Sign Up</a></div>
+  </div>
+
+  <!-- 🔹 Banner 320x50 -->
+  <div class="banner">
+    <script type="text/javascript" src="//www.topcreativeformat.com/27472182/invoke.js"></script>
+  </div>
+
+  <!-- 🔹 Social Bar -->
+  <script type="text/javascript" src="//www.topcreativeformat.com/27472209/invoke.js"></script>
+  <!-- 🔹 Smartlink -->
+  <script type="text/javascript" src="//www.topcreativeformat.com/27472207/invoke.js"></script>
+</body>
+</html>

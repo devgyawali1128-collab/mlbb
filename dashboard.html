@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Diasnatch - Dashboard</title>
+  <style>
+    :root { --bg: #0f1423; --card: #151b2e; --text: #e8ecff; --muted: #aab3d5; --accent: #667eea; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0b0e17; color: var(--text); min-height: 100vh; padding: 16px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .brand { font-weight: 800; font-size: 20px; }
+    .brand span { color: var(--accent); }
+    .btn { background: var(--accent); color: white; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; width: 100%; max-width: 200px; margin-top: 8px; }
+    .btn:active { transform: translateY(1px); }
+    .nav { margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
+    .nav a.active { color: var(--accent); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .big { font-size: 28px; font-weight: 800; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #444; margin-top: 6px; margin-bottom: 10px; background: #111; color: #fff; }
+    .ads { margin: 20px auto; text-align: center; max-width: 340px; }
+    .smartlink-btn { display: block; margin-top: 12px; background: #ff9800; color: #fff; padding: 10px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; text-align: center; }
+    .smartlink-btn:hover { background: #e68900; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">Diasnatch <span>Dashboard</span></div>
+    <button class="btn" onclick="doLogout()">Logout</button>
+  </div>
+
+  <div class="nav">
+    <a href="dashboard.html" class="active">Dashboard</a>
+    <a href="tasks.html">Tasks</a>
+  </div>
+
+  <!-- 🔹 Top Banner Ad -->
+  <div class="ads">
+    <script type="text/javascript">
+      atOptions = { 'key':'b37c1b3671f2e7aaedf642a1460b921e','format':'iframe','height':50,'width':320,'params':{} };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/b37c1b3671f2e7aaedf642a1460b921e/invoke.js"></script>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="muted">Username</div>
+      <div class="big" id="username">Loading...</div>
+      <div class="muted">Email</div>
+      <div id="email">Loading...</div>
+    </div>
+    <div class="card">
+      <div class="muted">Points</div>
+      <div class="big" id="points">0</div>
+      <button class="btn" onclick="requestDiamonds()">Request Diamonds</button>
+    </div>
+    <div class="card">
+      <div class="muted">Your Info</div>
+      <label>Telegram Username</label>
+      <input id="telegram" placeholder="@username"/>
+      <label>MLBB ID</label>
+      <input id="mlbbId" placeholder="12345678"/>
+      <label>MLBB Username</label>
+      <input id="mlbbUser" placeholder="YourName"/>
+      <button class="btn" onclick="saveUserInfo()">Save</button>
+    </div>
+    <div class="card">
+      <div class="muted">Leaderboard</div>
+      <div id="leaderboard"></div>
+      <a href="https://www.revenuecpmgate.com/hyrui2pty?key=0e88057591c9327465bedaabe2cd5572" target="_blank" class="smartlink-btn">🎁 Bonus Offers</a>
+    </div>
+  </div>
+
+  <!-- 🔹 Bottom Banner Ad -->
+  <div class="ads">
+    <script type="text/javascript">
+      atOptions = { 'key':'707a43a4970647b494509e4633dfb7be','format':'iframe','height':250,'width':300,'params':{} };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/707a43a4970647b494509e4633dfb7be/invoke.js"></script>
+  </div>
+
+  <!-- 🔹 Floating Social Bar -->
+  <script type='text/javascript' src='https://pl27572708.revenuecpmgate.com/a2/e2/de/a2e2de80b73a1e6366d83e95434928f3.js'></script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKyHtNB4g30q1LQ5jGjuAIjTNd-g2ZJ4M",
+      authDomain: "mlbbfreedia-f985e.firebaseapp.com",
+      projectId: "mlbbfreedia-f985e",
+      storageBucket: "mlbbfreedia-f985e.appspot.com",
+      messagingSenderId: "160135284141",
+      appId: "1:160135284141:web:a1d53f58e2b7f44b4b4d24",
+      measurementId: "G-M1SGJ6QWCD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let userRef = null;
+    const nameEl = document.getElementById("username");
+    const emailEl = document.getElementById("email");
+    const pointsEl = document.getElementById("points");
+    const tgInput = document.getElementById("telegram");
+    const mlbbIdInput = document.getElementById("mlbbId");
+    const mlbbUserInput = document.getElementById("mlbbUser");
+
+    const fakeLeaderboard = [
+      { username: "AcePlayer", points: 320 },
+      { username: "ShadowNinja", points: 290 },
+      { username: "DiamondKing", points: 270 },
+      { username: "LuckyStar", points: 250 },
+      { username: "FastFury", points: 230 },
+    ];
+    function renderLeaderboard() {
+      document.getElementById("leaderboard").innerHTML = fakeLeaderboard.map((u,i) => `<div>${i+1}. ${u.username} - ${u.points} pts</div>`).join("");
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) { window.location.href = "login.html"; return; }
+      userRef = doc(db, "users", user.uid);
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, { email:user.email, username:user.email.split("@")[0], points:0, createdAt:serverTimestamp(), lastLogin:serverTimestamp(), isOnline:true });
+      } else {
+        await updateDoc(userRef, { lastLogin: serverTimestamp(), isOnline: true });
+      }
+      window.addEventListener("beforeunload", async () => { if (userRef) await updateDoc(userRef, { isOnline: false }); });
+      emailEl.textContent = user.email;
+      onSnapshot(userRef, (d) => {
+        const data = d.data();
+        nameEl.textContent = data?.username || "Player";
+        pointsEl.textContent = data?.points ?? 0;
+        tgInput.value = data?.telegram || "";
+        mlbbIdInput.value = data?.mlbbId || "";
+        mlbbUserInput.value = data?.mlbbUser || "";
+      });
+      renderLeaderboard();
+    });
+
+    window.saveUserInfo = async () => { if (!userRef) return; await updateDoc(userRef, { telegram: tgInput.value.trim(), mlbbId: mlbbIdInput.value.trim(), mlbbUser: mlbbUserInput.value.trim() }); alert("Saved!"); };
+    window.requestDiamonds = async () => { if (!userRef) return; const snap = await getDoc(userRef); const data = snap.data(); if ((data.points||0)<100) { alert("You need at least 100 points!"); return; } await updateDoc(userRef, { lastRequest: serverTimestamp(), requestStatus: "pending" }); alert("Request submitted!"); };
+    window.doLogout = async () => { if (userRef) await updateDoc(userRef, { isOnline: false }); await signOut(auth); window.location.href = "login.html"; };
+  </script>
+</body>
+</html>

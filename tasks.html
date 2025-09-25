@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Diasnatch - Tasks</title>
+  <style>
+    :root {
+      --bg: #0f1423;
+      --card: #151b2e;
+      --text: #e8ecff;
+      --muted: #aab3d5;
+      --accent: #667eea;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #0b0e17;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 20px;
+    }
+    .brand span { color: var(--accent); }
+    .btn {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .nav {
+      margin-bottom: 20px;
+    }
+    .nav a {
+      margin-right: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nav a.active { color: var(--accent); }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 18px; }
+    .muted {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .task-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .ads {
+      margin: 20px 0;
+      text-align: center;
+    }
+    iframe {
+      width: 100%;
+      border: none;
+      min-height: 280px;
+      border-radius: 10px;
+    }
+    .mini-nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .mini-nav a {
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255,255,255,0.05);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .mini-nav a.active {
+      color: white;
+      background: var(--accent);
+    }
+    .smart-btn {
+      display:block;
+      text-align:center;
+      margin:20px auto;
+      max-width:220px;
+      background: #ff9800;
+      color:#fff;
+      padding:12px 16px;
+      border-radius:10px;
+      font-weight:600;
+      text-decoration:none;
+    }
+    .smart-btn:hover { background:#e68900; }
+
+    /* Hide task sections by default */
+    .task-section { display: none; }
+    .task-section.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">Diasnatch <span>Tasks</span></div>
+    <button class="btn" onclick="doLogout()">Logout</button>
+  </div>
+
+  <div class="nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="tasks.html" class="active">Tasks</a>
+  </div>
+
+  <!-- Mini navigation -->
+  <div class="mini-nav">
+    <a data-target="ads" class="active">▶ Watch Ad</a>
+    <a data-target="surveys">📋 Surveys</a>
+    <a data-target="apps">⬇️ App Installs</a>
+  </div>
+
+  <!-- 🔹 Banner 320x50 -->
+  <div class="ads">
+    <script type="text/javascript">
+      atOptions = {
+        'key' : 'b37c1b3671f2e7aaedf642a1460b921e',
+        'format' : 'iframe',
+        'height' : 50,
+        'width' : 320,
+        'params' : {}
+      };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/b37c1b3671f2e7aaedf642a1460b921e/invoke.js"></script>
+  </div>
+
+  <!-- ▶ Watch Ads -->
+  <div id="ads" class="card task-section active">
+    <h3>Watch Ads</h3>
+    <div class="muted">Earn points by watching ads (max 20/day, 1 every 3 mins)</div>
+    <div id="ads-status" class="muted"></div>
+    <div class="task-btn" onclick="watchAd()">▶ Watch Ad (+5 pts)</div>
+  </div>
+
+  <!-- 📋 Surveys -->
+  <div id="surveys" class="card task-section">
+    <h3>Surveys</h3>
+    <div class="muted">Complete surveys to earn points.</div>
+    <iframe id="survey-wall" src="about:blank"></iframe>
+  </div>
+
+  <!-- ⬇️ App Installs -->
+  <div id="apps" class="card task-section">
+    <h3>App Install Offers</h3>
+    <div class="muted">Install apps and complete milestones.</div>
+    <iframe id="app-wall" src="about:blank"></iframe>
+  </div>
+
+  <!-- 🔹 Banner 300x250 -->
+  <div class="ads">
+    <script type="text/javascript">
+      atOptions = {
+        'key' : '707a43a4970647b494509e4633dfb7be',
+        'format' : 'iframe',
+        'height' : 250,
+        'width' : 300,
+        'params' : {}
+      };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/707a43a4970647b494509e4633dfb7be/invoke.js"></script>
+  </div>
+
+  <!-- Smartlink -->
+  <a href="https://www.revenuecpmgate.com/hyrui2pty?key=0e88057591c9327465bedaabe2cd5572" target="_blank" class="smart-btn">
+    🎁 Open Smartlink
+  </a>
+
+  <!-- Floating Social Bar -->
+  <script type='text/javascript' src='https://pl27572708.revenuecpmgate.com/a2/e2/de/a2e2de80b73a1e6366d83e95434928f3.js'></script>
+
+  <!-- Firebase Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKyHtNB4g30q1LQ5jGjuAIjTNd-g2ZJ4M",
+      authDomain: "mlbbfreedia-f985e.firebaseapp.com",
+      projectId: "mlbbfreedia-f985e",
+      storageBucket: "mlbbfreedia-f985e.appspot.com",
+      messagingSenderId: "160135284141",
+      appId: "1:160135284141:web:a1d53f58e2b7f44b4b4d24",
+      measurementId: "G-M1SGJ6QWCD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let userRef = null;
+    let adCount = 0;
+    let lastAdTime = 0;
+    const adsStatus = document.getElementById("ads-status");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) { window.location.href = "login.html"; return; }
+      userRef = doc(db, "users", user.uid);
+      document.getElementById("survey-wall").src = "about:blank";
+      document.getElementById("app-wall").src = "about:blank";
+    });
+
+    window.watchAd = async () => {
+      const now = Date.now();
+      if (adCount >= 20) {
+        adsStatus.textContent = "❌ Daily ad limit reached.";
+        return;
+      }
+      if (now - lastAdTime < 180000) {
+        const left = Math.ceil((180000 - (now - lastAdTime)) / 1000);
+        adsStatus.textContent = `⏳ Wait ${left} seconds before next ad.`;
+        return;
+      }
+      adCount++;
+      lastAdTime = now;
+      adsStatus.textContent = `✅ Ad watched! (${adCount}/20 today)`;
+      if (userRef) {
+        const snap = await getDoc(userRef);
+        const data = snap.data() || {};
+        const newPoints = (data.points || 0) + 5;
+        await updateDoc(userRef, { points: newPoints, lastLogin: serverTimestamp() });
+      }
+    };
+
+    window.doLogout = async () => {
+      await signOut(auth);
+      window.location.href = "login.html";
+    };
+
+    // 🔹 Tab switching logic
+    const navLinks = document.querySelectorAll(".mini-nav a");
+    const sections = document.querySelectorAll(".task-section");
+
+    navLinks.forEach(link => {
+      link.addEventListener("click", () => {
+        // remove active from all nav links
+        navLinks.forEach(l => l.classList.remove("active"));
+        link.classList.add("active");
+
+        // hide all sections
+        sections.forEach(s => s.classList.remove("active"));
+        document.getElementById(link.dataset.target).classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>
